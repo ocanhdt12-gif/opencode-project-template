@@ -12,7 +12,7 @@
 | Runtime | Node.js | 24 LTS (minimum — active LTS); CI matrix test thêm Node 26 LTS, không phải default |
 | Frontend | React | 19.3.1 (pin exact) |
 | Bundler | Vite | 8.3.4 (pin exact) |
-| React Compiler | oxc-transform-react (native Rust) | latest |
+| React Compiler | oxc-transform-react (native Rust, experimental) | 0.156.0 (pin exact — phải nằm trong peer range của `@vitejs/plugin-react` 6.3.0: `>=0.152.0 <0.157.0`) |
 | Backend | Express | 4.x |
 | ORM | From `PROJECT_PROFILE.db_tool` | `none` / `prisma` / `drizzle` / `other`; không giả định Prisma |
 | Validation | Zod | 4.x (4.6.7) |
@@ -73,8 +73,8 @@
 | Category | Tool |
 |----------|------|
 | Package Manager | From `PROJECT_PROFILE.package_manager`; không giả định pnpm |
-| Linting | ESLint |
-| Formatting | Prettier |
+| Linting | ESLint (flat config) + **Oxlint** làm fast gate (`npx oxlint`, chạy trước ESLint — ~50x nhanh, hợp vòng verify của agent) |
+| Formatting | Prettier (Oxfmt là lựa chọn thay thế — xem "Optional upgrade path") |
 | Git Hooks | husky + lint-staged |
 | CI | GitHub Actions / GitLab CI |
 
@@ -93,8 +93,9 @@ Always pin exact versions in `package.json`:
   "typescript": "7.0.2",      // ✅ exact — TS 7 (Rust tsc), không dùng 5.x/6.x
   "vite": "8.3.4",            // ✅ exact
   "vitest": "5.0.5",          // ✅ exact (5.x, không dùng 4.x)
-  "@vitejs/plugin-react": "6.1.1",
-  "oxc-transform-react": "1.0.0"
+  "@vitejs/plugin-react": "6.3.0",
+  "oxc-transform-react": "0.156.0",  // ✅ exact — trong peer range plugin-react 6.3.0 (>=0.152.0 <0.157.0); không có bản 1.x
+  "oxlint": "1.95.0"            // ✅ exact — fast lint gate chạy trước ESLint
 }
 // NOT "^18.2.0" or "~18.2.0"
 ```
@@ -105,7 +106,7 @@ Always pin exact versions in `package.json`:
 > muốn gộp toolchain; template vẫn chạy tốt với Vite 8 + Vitest 5 + ESLint + Prettier như bảng trên.
 
 **Vite+ 1.x** (1.0 ra 9/2026; tại 11/2026 đã 1.7.0) gộp nhiều tool vào 1 dependency: Vite 8 + Vitest 5 + **Rolldown** +
-**Oxlint** (1.94.0, linter Rust ~50x ESLint) + **Oxfmt** (formatter Rust, thay Prettier) + **tsdown** (+ Vite Task). Binary `vp`.
+**Oxlint** (1.95.0, linter Rust ~50x ESLint) + **Oxfmt** (formatter Rust, thay Prettier) + **tsdown** (+ Vite Task). Binary `vp`.
 
 Điểm đáng cân nhắc nhất:
 
@@ -118,7 +119,7 @@ Always pin exact versions in `package.json`:
 hiện lẻ tẻ (README, `anti-slop`) và template **chưa có Oxfmt** → nếu đi Vite+ thì đó chính là phần
 toolchain còn thiếu, gộp lại sẽ bớt 3–4 config file rời.
 
-> **Nếu chưa muốn ôm cả Vite+**, có thể swap riêng linter/formatter sang Oxc: **Oxlint** (1.94.0) thay
+> **Nếu chưa muốn ôm cả Vite+**, có thể swap riêng linter/formatter sang Oxc: **Oxlint** (1.95.0) thay
 > ESLint + **Oxfmt** thay Prettier — đều viết bằng Rust, nhanh ~50x, cùng dòng công cụ với React
 > Compiler native (`oxc-transform-react`) template đã dùng. Đây là mảnh toolchain còn thiếu so với bảng DevOps.
 

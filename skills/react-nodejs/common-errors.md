@@ -148,6 +148,7 @@ plugins: [react({ compiler: true })]
 // NOT: babel({ presets: [reactCompilerPreset()] })
 ```
 **Prevention:** Don't re-add `@rolldown/plugin-babel`; keep `oxc-transform-react` in devDependencies.
+Pin `oxc-transform-react` **đúng peer range** của `@vitejs/plugin-react` (6.3.0 → `>=0.152.0 <0.157.0`, hiện pin `0.156.0`). Bump plugin-react thì đọc lại `npm view @vitejs/plugin-react@<ver> peerDependencies`; package `oxc-transform-react` chưa có bản 1.x, tính năng native compiler còn **experimental**.
 
 ### Component memoization not applied (compiler bailout)
 **Symptoms:** Perf regression on a component; compiler silently skips it
