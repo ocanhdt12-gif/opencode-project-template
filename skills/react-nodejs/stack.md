@@ -1,7 +1,7 @@
 # React + Node.js — Tech Stack
 
 > Example/default for React + Node projects only. Không phải rule global.
-> Luôn đọc `.agent/PROJECT_PROFILE.md` trước: ORM lấy từ `db_tool`, package manager lấy từ
+> Luôn đọc `.context/project-config.md` trước: ORM lấy từ `db_tool`, package manager lấy từ
 > `package_manager`. Nếu unset/`none`, không giả định Prisma/pnpm.
 
 ## Core
@@ -11,27 +11,25 @@
 | Language | TypeScript | 7.0.2 (pin exact — Rust-based `tsc`, ~10x nhanh) |
 | Runtime | Node.js | 24 LTS (minimum — active LTS); CI matrix test thêm Node 26 LTS, không phải default |
 | Frontend | React | 19.3.1 (pin exact) |
-| Bundler | Vite | 8.3.4 (pin exact) |
-| React Compiler | oxc-transform-react (native Rust, experimental) | 0.156.0 (pin exact — phải nằm trong peer range của `@vitejs/plugin-react` 6.3.0: `>=0.152.0 <0.157.0`) |
-| Backend | Express | 4.x |
-| ORM | From `PROJECT_PROFILE.db_tool` | `none` / `prisma` / `drizzle` / `other`; không giả định Prisma |
+| Bundler | Vite | 8.4.0 (pin exact) |
+| React Compiler | oxc-transform-react (native Rust, experimental) | 0.156.0 (pin exact — phải nằm trong peer range của `@vitejs/plugin-react` 6.3.0: `>=0.152.0 <0.157.0`); bật qua `react({ compiler: true })` |
+| Backend | Express | 4.x (4.22.3). Express 5 (5.3.0) đã stable nhưng là bump major — chỉ nâng khi project chủ động chọn |
+| ORM | From `project-config → db_tool` | `none` / `prisma` / `drizzle` / `other`; không giả định Prisma |
 | Validation | Zod | 4.x (4.6.7) |
 
 ## Frontend Stack
 
 | Category | Library | Notes |
 |----------|---------|-------|
-| Routing | React Router | v8 (8.4.0) |
-| Server State | TanStack Query | v5 (5.104.4) |
+| Routing | React Router | v8 (8.5.3) |
+| Server State | TanStack Query | v5 (5.108.4) — cache, refetch, mutations |
 | State | Zustand | Simple, no boilerplate |
-| Server State | TanStack Query | Cache, refetch, mutations |
 | Forms | React Hook Form + Zod | Validation |
 | UI Framework | Tailwind CSS | Utility-first |
 | UI Components | shadcn/ui | Copy-paste, customizable |
 | Icons | Lucide React | Tree-shakeable |
 | HTTP Client | ky / fetch | Lightweight |
 | Date | date-fns | Immutable, tree-shakeable |
-| React Compiler | oxc-transform-react | Native Rust compiler via `@vitejs/plugin-react` `compiler: true` |
 | Animation | `<ViewTransition>` (React 19.3 — **stable**) | View Transitions API native: enter/exit/update/share qua Transitions/Suspense; `addTransitionType`; **Fragment Refs** stable — ưu tiên hơn kéo lib animation ngoài cho chuyển cảnh |
 
 ## Backend Stack
@@ -72,7 +70,7 @@
 
 | Category | Tool |
 |----------|------|
-| Package Manager | From `PROJECT_PROFILE.package_manager`; không giả định pnpm |
+| Package Manager | From `project-config → package_manager`; không giả định pnpm |
 | Linting | ESLint (flat config) + **Oxlint** làm fast gate (`npx oxlint`, chạy trước ESLint — ~50x nhanh, hợp vòng verify của agent) |
 | Formatting | Prettier (Oxfmt là lựa chọn thay thế — xem "Optional upgrade path") |
 | Git Hooks | husky + lint-staged |
@@ -84,15 +82,15 @@ Always pin exact versions in `package.json`:
 ```json
 "dependencies": {
   "react": "19.3.1",          // ✅ exact
-  "react-router": "8.4.0",    // ✅ exact
+  "react-router": "8.5.3",    // ✅ exact
   "zod": "4.6.7",             // ✅ exact
-  "@tanstack/react-query": "5.104.4", // ✅ exact
-  "express": "4.19.2"         // ✅ exact
+  "@tanstack/react-query": "5.108.4", // ✅ exact
+  "express": "4.22.3"         // ✅ exact
 }
 "devDependencies": {
   "typescript": "7.0.2",      // ✅ exact — TS 7 (Rust tsc), không dùng 5.x/6.x
-  "vite": "8.3.4",            // ✅ exact
-  "vitest": "5.0.5",          // ✅ exact (5.x, không dùng 4.x)
+  "vite": "8.4.0",            // ✅ exact
+  "vitest": "5.1.2",          // ✅ exact (5.x, không dùng 4.x)
   "@vitejs/plugin-react": "6.3.0",
   "oxc-transform-react": "0.156.0",  // ✅ exact — trong peer range plugin-react 6.3.0 (>=0.152.0 <0.157.0); không có bản 1.x
   "oxlint": "1.95.0"            // ✅ exact — fast lint gate chạy trước ESLint
@@ -105,7 +103,7 @@ Always pin exact versions in `package.json`:
 > ⚠️ **Optional, KHÔNG bắt buộc.** Không phải dependency hiện tại của template. Chỉ cân nhắc khi
 > muốn gộp toolchain; template vẫn chạy tốt với Vite 8 + Vitest 5 + ESLint + Prettier như bảng trên.
 
-**Vite+ 1.x** (1.0 ra 9/2026; tại 11/2026 đã 1.7.0) gộp nhiều tool vào 1 dependency: Vite 8 + Vitest 5 + **Rolldown** +
+**Vite+ 1.x** (1.0 ra 9/2026; tại 11/2026 đã 1.8.0) gộp nhiều tool vào 1 dependency: Vite 8 + Vitest 5 + **Rolldown** +
 **Oxlint** (1.95.0, linter Rust ~50x ESLint) + **Oxfmt** (formatter Rust, thay Prettier) + **tsdown** (+ Vite Task). Binary `vp`.
 
 Điểm đáng cân nhắc nhất:
@@ -129,4 +127,4 @@ toolchain còn thiếu, gộp lại sẽ bớt 3–4 config file rời.
 **Khi nào KHÔNG nên đi:** project đã ổn định với ESLint/Prettier + plugin ESLint riêng, hoặc cần
 rule ESLint đặc thù chưa có bản Oxlint tương đương.
 
-Verify lại version trước khi dùng: `npm view vite-plus version` (tại 11/2026 = 1.7.0).
+Verify lại version trước khi dùng: `npm view vite-plus version` (tại 11/2026 = 1.8.0).

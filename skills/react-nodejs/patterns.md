@@ -1,6 +1,6 @@
 # React + Node.js — Implementation Patterns
 
-> Example patterns for React + Node projects only. Đọc `.agent/PROJECT_PROFILE.md` trước.
+> Example patterns for React + Node projects only. Đọc `.context/project-config.md` trước.
 > DB examples only apply when `db_tool` matches; if `db_tool: none`, skip all database patterns.
 
 ## API Pattern
@@ -41,7 +41,7 @@ export const getAll = async (req: Request, res: Response, next: NextFunction) =>
 };
 ```
 
-### Service Pattern (Prisma example — only when `PROJECT_PROFILE.db_tool = prisma`)
+### Service Pattern (Prisma example — only when `project-config `db_tool` = prisma`)
 If `db_tool` is not `prisma`, adapt this layer to the configured data tool. If `db_tool: none`, skip DB access.
 
 ```typescript
@@ -110,7 +110,7 @@ export const authenticate = async (req: Request, res: Response, next: NextFuncti
 
 ---
 
-## Prisma pattern — only when `PROJECT_PROFILE.db_tool = prisma`
+## Prisma pattern — only when `project-config `db_tool` = prisma`
 
 Do not require `prisma/schema.prisma`, `@prisma/client`, or `export const prisma` when `db_tool`
 is `none`, `drizzle`, or `other`. If `db_tool: none`, skip this entire database pattern.
