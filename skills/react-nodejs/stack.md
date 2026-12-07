@@ -73,7 +73,7 @@
 | Package Manager | From `project-config → package_manager`; không giả định pnpm |
 | Linting | ESLint (flat config) + **Oxlint** làm fast gate (`npx oxlint`, chạy trước ESLint — ~50x nhanh, hợp vòng verify của agent) |
 | Formatting | Prettier (Oxfmt là lựa chọn thay thế — xem "Optional upgrade path") |
-| Git Hooks | husky + lint-staged |
+| Git Hooks | **Lefthook** 2.3.1 (`lefthook.yml`, job chạy song song — xem "Git hooks — Lefthook"); husky + lint-staged vẫn dùng được |
 | CI | GitHub Actions / GitLab CI |
 
 ## Version Pinning
@@ -93,10 +93,42 @@ Always pin exact versions in `package.json`:
   "vitest": "5.1.2",          // ✅ exact (5.x, không dùng 4.x)
   "@vitejs/plugin-react": "6.3.0",
   "oxc-transform-react": "0.156.0",  // ✅ exact — trong peer range plugin-react 6.3.0 (>=0.152.0 <0.157.0); không có bản 1.x
-  "oxlint": "1.95.0"            // ✅ exact — fast lint gate chạy trước ESLint
+  "oxlint": "1.95.0",           // ✅ exact — fast lint gate chạy trước ESLint
+  "lefthook": "2.3.1"           // ✅ exact — git hooks song song (thay husky + lint-staged)
 }
 // NOT "^18.2.0" or "~18.2.0"
 ```
+
+## Git hooks — Lefthook
+
+Lefthook 2.3.1: 1 file `lefthook.yml`, các job chạy **song song**, chỉ đụng file đang staged. Thay `husky + lint-staged`
+(2 package + `.husky/` + khối `lint-staged` trong package.json); husky + lint-staged vẫn dùng được nếu project đã có.
+
+```bash
+npm install -D lefthook@2.3.1     # + trong package.json: "scripts": { "prepare": "lefthook install" }
+npx lefthook install              # cài hook vào .git/hooks (npm install tự chạy qua "prepare")
+```
+
+```yaml
+# lefthook.yml
+pre-commit:
+  parallel: true
+  jobs:
+    - name: oxlint
+      glob: "*.{js,jsx,ts,tsx}"
+      run: npx oxlint --deny-warnings {staged_files}   # --deny-warnings: warning cũng chặn commit
+    - name: prettier
+      glob: "*.{js,jsx,ts,tsx,json,md,css}"
+      run: npx prettier --write {staged_files}
+      stage_fixed: true                                # tự `git add` lại file vừa format
+```
+
+- Đã chạy thử trên repo mẫu (lefthook 2.3.1 + oxlint 1.95.0 + prettier): file sai format được **format lại và stage lại**; file có lỗi
+  lint bị **chặn commit** (exit 1); commit chỉ đụng file không khớp glob thì job được **bỏ qua**; `LEFTHOOK=0 git commit` bỏ qua hook.
+- Không có `--deny-warnings` thì oxlint chỉ in warning (exit 0) và commit vẫn qua — dễ tưởng hook đang chặn.
+- Hook chỉ là lớp **nhanh cục bộ**. CI vẫn chạy full lint + typecheck + test (`.agent/devops.md`); không coi hook là gate duy nhất
+  (người dùng `--no-verify` / `LEFTHOOK=0` vẫn commit được).
+- Muốn thêm typecheck/test vào hook: để ở `pre-push`, đừng đặt ở `pre-commit` (chậm, làm người dùng quen `--no-verify`).
 
 ## Optional upgrade path — Vite+ (`vp` CLI)
 
