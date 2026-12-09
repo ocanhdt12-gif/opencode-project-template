@@ -5,7 +5,7 @@ description: "Use when reviewing or polishing UI screens, components, visual cra
 
 # Impeccable — UI Review & Polish (Curated)
 
-> Curated from [pbakaus/impeccable](https://github.com/pbakaus/impeccable) — chọn phần hay nhất (craft-floor + audit/polish gate) khớp với Phase 5 Review của template. Không copy nguyên xi; đã Việt hóa + rút gọn.
+> Curated from [pbakaus/impeccable](https://github.com/pbakaus/impeccable) (+ 4 quy tắc Type discipline / Motion timing / Selection controls / tabular-nums bổ sung 09/12/2026 từ [google-gemini/demolab `gemini-frontend-design`](https://github.com/google-gemini/demolab), Apache-2.0, đã đối chiếu với taste-skill-v2 để không mâu thuẫn) — chọn phần hay nhất (craft-floor + audit/polish gate) khớp với Phase 5 Review của template. Không copy nguyên xi; đã Việt hóa + rút gọn.
 
 ## Dùng khi nào
 
@@ -21,8 +21,11 @@ Chạy các check này trên **kết quả đã build** (không phải ý địn
 - **Depth:** shadow có offset + soft blur. Halo màu không offset = decoration, không phải depth
 - **Spacing:** nhóm tight, khoảng cách giữa các nhóm rộng, **nhiều space trên heading hơn dưới** nó. Đọc computed values
 - **Type:** body measure 65–75ch, display max 6rem, tracking floor -0.04em, heading cân đối, scale + weight rõ ràng. Chạy real copy mọi breakpoint, fix chỗ overflow
+- **Type discipline:** tối đa **2 họ font** cho cả project (1 sans nhiều weight, hoặc 1 cặp có chủ đích) — **không thêm font mono thứ 3 cho giá/số/đồng hồ**: dùng `font-variant-numeric: tabular-nums` trên font thân. Phần thân trang chỉ **tối đa 3 cỡ chữ**; subheading / nút / label phân biệt bằng weight + màu, không chế thêm cỡ 20–24px. H1 hero và wordmark navbar không tính vào giới hạn này. Ngoại lệ (đã có trong taste-skill): dashboard / bảng dữ liệu dày được cỡ thứ 4 và font mono cho số; công cụ code / docs / terminal dùng mono như thường
 - **Motion:** 1 authored moment, không effect rải rác, không 1 entrance giống nhau mọi section. Exponential ease-out từ default đã visible. Vượt qua transform/opacity (blur, backdrop-filter, clip-path, mask, shadow)
+- **Motion timing:** chuyển tương tác 140–240ms, ease-out (vd `cubic-bezier(0.22, 1, 0.36, 1)`), không `ease-in`, không `transition: all` (liệt kê đúng thuộc tính). Ưu tiên animate `transform` / `opacity` / `clip-path` (blur, backdrop-filter, mask, shadow chỉ khi có chủ đích như dòng trên, không animate `width`/`height`/`top`/`left`); không idle bobbing loop. Có `@media (prefers-reduced-motion: reduce)`
 - **States:** hover, disabled, loading, error, empty. + real content, working controls, responsive composition, keyboard focus
+- **Selection controls:** khi người dùng chọn chế độ / kích thước / bộ lọc / cài đặt → dùng **segmented control nối liền, tabs, radio, switch, `<select>`** hoặc tương tác trực tiếp trên canvas, **không** rải một cụm nút viền riêng lẻ. Nút viền / capsule dành cho hành động thật (submit, mở dialog), không để chọn giá trị
 - **Browser surfaces:** text selection, caret, custom scrollbar, focus ring, underline offset, numerals trong tabular data — đều phải theme từ palette (phần này models hay bỏ sót nhất)
 - **Copy:** ngôn ngữ của sản phẩm. Controls nêu action; errors nêu problem + recovery
 - **Coverage:** mọi brief requirement present + tìm thấy trong vài giây
