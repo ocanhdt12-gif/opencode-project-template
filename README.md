@@ -1,725 +1,229 @@
-# 🚀 AI-Powered Project Template (Web)
+# Template dự án AI — Web (React + Node)
 
-> A model-agnostic multi-agent template for **working on repos that already have code** (bug/feature/update).
+Template để làm việc với AI trên một repo web: AI đọc yêu cầu, chia việc, viết code + test, tự review chéo, rồi **dừng lại cho bạn duyệt** ở những chốt quan trọng.
 
-> 📌 **Workflow:** `/spec-init` (read code → build spec, run once) → **loop** executes tasks → **`/change`** for all subsequent changes (via the `change-request` agent).
-> Initial setup: `/brainstorm`.
->
-> ⭐ **Once a spec exists, EVERY change (new feature + bug fix) goes through ONE agent: `change-request`.**
-> Entry points: **`/change`** (reads all `spec/changes/*.md`) · `/bug` · `/feature`.
+**Gói gọn trong 3 điều:**
 
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
-[![Works with](https://img.shields.io/badge/Works%20with-Cursor%20%7C%20Opencode%20%7C%20Windsurf%20%7C%20Copilot-blue)](https://opencode.ai)
+1. Gõ `/start` **một lần** — AI tự chạy cả chuỗi và chỉ dừng ở các chốt cần bạn duyệt (trả lời `ok` để chạy tiếp).
+2. Dựng xong → mọi thay đổi sau đó (tính năng mới hoặc sửa bug) đều đi qua **`/change`**.
+3. Việc nào cũng có AI khác (model khác) review độc lập, và **bạn là người chốt cuối**.
 
----
+> Stack mặc định: React + Node (quy ước, thư viện, pattern nằm trong `skills/react-nodejs/`).
 
-## 📋 Table of Contents
+## Mục lục
 
-- [Getting Started](#getting-started)
-- [Overview](#overview)
-- [Architecture](#architecture)
-- [Project Structure](#project-structure)
-- [🔒 Security Integration](#-security-integration)
-- [📊 Monitoring Integration](#-monitoring-integration)
-- [⚙️ Workflow Skills Integration](#️-workflow-skills-integration)
-- [Workflow Router (maintenance)](#workflow-router-maintenance)
-- [How It Works](#how-it-works)
-- [Agent Roles](#agent-roles)
-- [docs/ Folder](#docs-folder)
-- [Smoke Test Without App Code](#smoke-test-without-app-code)
-- [Agent Models](#agent-models)
-- [Git & CI/CD](#git--cicd)
-- [Change Requests](#change-requests)
-- [License](#license)
+- 1. Bắt đầu nhanh
+- 2. Luồng chạy
+- 3. Các agent — làm gì và chạy thế nào
+- 4. Review hoạt động thế nào
+- 5. Các lệnh
+- 6. Chọn model cho từng vai
+- 7. Skill (kỹ năng)
+- 8. Quy tắc chính
+- 9. Sau khi dựng xong: `/change` và backlog
+- 10. Git và CI/CD
+- 11. Đồng bộ template vào dự án đang chạy
+- 12. Cấu trúc thư mục
 
----
-
-## Getting Started
-
-### New project
+## 1. Bắt đầu nhanh
 
 ```bash
-# 1. Copy the template into your project folder
-git clone <template-repo-url> my-app && cd my-app
-
-# 2. Open opencode
-opencode
-
-# 3. (Recommended) Set per-role models:
-#    edit .context/project-config.md → models:, then uncomment the `model:` line in .opencode/agent/*.md
-
-# 4. Start the project
-/start
+git clone <url-template> my-app && cd my-app   # lấy template về làm dự án
+opencode                                        # mở opencode
+/start                                          # chạy cả chuỗi dựng dự án
 ```
 
-`/start` runs the whole init chain and stops only at checkpoints:
+Trả lời `ok` ở mỗi chốt để chuỗi chạy tiếp. Muốn dừng/sửa thì nói thẳng ở chốt đó.
 
-```
-read spec → brainstorm → design → graph → loop (build)
-```
+> ⚠️ Sau khi sửa file trong `.opencode/` hoặc `opencode.jsonc`, **khởi động lại opencode** — cấu hình không tự nạp lại.
 
-Type `/start` **once** — the chain advances on its own. Reply **"ok"** at each checkpoint to continue.
-Once the build is done, use **`/change`** for every change (new feature or bug fix).
-
-> ⚠️ After editing `.opencode/` or `opencode.jsonc`, restart opencode (config is not hot-reloaded).
-
-### Commands
-
-| Command | When to use |
+| Tình huống | Làm gì |
 |---|---|
-| `/start` 🚀 | Start a project (once) — runs read spec → brainstorm → design → graph → loop |
-| `/change` ⭐ | Change something after the build (feature + bug) |
-| `/bug-check <area>` | Sweep an area read-only and list defects |
-| `/resume <type>/<slug>` | Continue an unfinished session |
-| `/dashboard` | Open Vibe Code Studio — read-only visual board of agents/tasks (`tools/vibe-studio/`) |
+| Dự án mới, hoặc chưa có spec | `/start` |
+| Đã dựng xong, muốn thêm/sửa/bỏ tính năng, hoặc sửa bug | `/change` |
+| Nghi một khu vực có nhiều lỗi, muốn soi trước | `/bug-check <khu vực>` (chỉ đọc, chưa sửa gì) |
+| Phiên làm việc bị ngắt giữa chừng | `/resume` |
+| Muốn xem agent nào đang làm gì | `/dashboard` |
 
-> Smoke test for the empty template → `docs/smoke-tests/MAINTENANCE_TEMPLATE_SMOKE.md`.
+## 2. Luồng chạy
 
-### Resuming a session
-
-```
-Read AGENTS.md and resume the project
-# or:  /resume feature/<slug>   /resume bug/<slug>
-```
-
-The agent reads `.context/progress.json` + the Run Journal `.context/runs/<type>-<slug>-<phaseTask>.md` and continues from the last checkpoint.
-
-### Syncing template updates into an existing project
-
-A project is a copy of this template. When the template changes (new rules, agents, commands, skills), sync the **template-owned files** into your project with one command — **without touching your code, spec, docs, or config**:
-
-```bash
-node scripts/template-sync.mjs          # from inside the project
-# ─ or ─
-node /path/to/template/scripts/template-sync.mjs --project /path/to/project
-```
-
-- Overwrites only: `AGENTS.md` · `.agent/` · `.opencode/` · `scripts/` · `skills/`
-- **Never touches**: your code, `SPECIFICATIONS.md`, `BRIEF.md`, `docs/`, `spec/`, `tasks/`, `.context/`, `.devops/`, `.env*`, `README.md`, `opencode.jsonc` (only reported if drifted)
-- Safe: it **stops** if a managed path has uncommitted changes in your project; every change lands in git (`git diff` / `git checkout -- <path>` to undo)
-- Preview first: `node scripts/template-sync.mjs --dry-run` · Remove files dropped upstream: `--prune` · Custom source: `--template <git-url>` · Optional per-project config: `.template-sync.json`
-
-## Overview
-
-This template provides a **multi-agent workflow** for **repos that already have code** (bug / feature / update). Start with `/spec-init` (read code → spec) → loop executes independent tasks **in parallel** (worktree-per-task, then the dispatcher merges) → `/change` for all subsequent changes (the `change-request` agent). `AGENTS.md` routes every request; specialized subagents handle build, independent review, spec validation, and close-out.
-
-**Key features:**
-- 🧭 **Intent router** — `AGENTS.md` classifies every request (bug / sweep / feature / review / research) before any code is touched
-- 🔒 **Bug discipline** — root cause before fix (Iron Law), repro verification, no fix-by-symptom
-- 🧩 **Change Request workflow** — classify ADDITIVE/MODIFY/REMOVE → spec delta → phase/task → build/review/validate
-- 🤖 **Model-agnostic** — works with any AI tool (Cursor, Opencode, Windsurf, GitHub Copilot); roles are real subagents in `.opencode/agent/`
-- 🔍 **Independent review** — reviewer / spec-validator run as separate subagents (`edit: deny`) with different models to reduce bias
-- 💾 **Session handoff** — Run Journal in `.context/runs/` + `/resume`, so a new session continues from the last safe step
-- 🧠 **Error memory** — agents learn from mistakes, avoid repeating them
-- 🚀 **CI/CD & deploy** — templates in `.devops/` (git setup, pipeline, staging → production)
-- 📚 **Doc-aware input** — drop existing BRD/Design/API Spec/ERD into `docs/`; agents classify and only ask about gaps
-
----
-
-## Architecture
-
-| Part | File | Role |
-|------|------|------|
-| **Router** | `AGENTS.md` | Classify intent → `/spec-init` · `/change` · `/bug-check` · `/bug` · `/feature` · review · research |
-| **Workflow** | `.agent/FEATURE_WORKFLOW.md` | Bug fix-loop, Change Request flow, Phase model 1–5, gates, commit-first |
-| **Loop engine** | `.agent/loop.md` | Execute tasks in **parallel** (ReAct per task) — independent tasks in a layer/phase each run in their own **git worktree**, then the **dispatcher** integrates them (`merge` + `cleanup`, no subagent) |
-| **Parallel dispatch** | `scripts/parallel-dispatch.mjs` | `plan` (split into parallel waves by file independence) / `setup` (worktree+branch per task) / `merge` (integrate into layer/phase branch) / `cleanup` / `status` |
-| **Change agent** | `.agent/change-request.md` | The ONLY agent for all changes (feature + bug) once a spec exists |
-| **State** | `.context/progress.json` + `.context/runs/` | Work-item status + Run Journal for cross-session resume |
-
----
-
-## Project Structure
+Đọc một lần là hiểu toàn bộ. Dấu ⏸ là chốt cần bạn duyệt.
 
 ```
-project-template/
-├── AGENTS.md                     ← ✅ Entry point (router) — always loaded
-├── SPECIFICATIONS.md             ← Canonical spec (built by /spec-init from code)
-├── opencode.jsonc                ← Permission gate (builder-strong = ask)
-├── .env.local                    ← Git/deploy secrets (gitignored)
-├── .env.local.example            ← Template for .env.local
-│
-├── .opencode/
-│   ├── agent/
-│   │   ├── builder.md            ← Default code+test (main coding model)
-│   │   ├── builder-strong.md     ← Hard task (opt-in only; gated)
-│   │   ├── change-request.md     ← ⭐ the ONLY agent for post-build (feature + bug)
-│   │   ├── design.md             ← Design Agent: design tokens + screen specs
-│   │   ├── graph.md              ← Split spec/design into layers + tasks
-│   │   ├── spec-init.md          ← reverse-engineer spec for an EXISTING project
-│   │   ├── spec-publisher.md     ← auto-publish spec + test-scope for the test template
-│   │   ├── reviewer.md           ← Independent review (edit: deny)
-│   │   └── spec-validator.md     ← Spec/phase cross-check (edit: deny)
-│   ├── command/
-│   │   ├── start.md              ← /start → continuous init chain (spec → brainstorm → design → graph → loop)
-│   │   ├── brainstorm.md         ← /brainstorm → clarify requirements + project config
-│   │   ├── design.md             ← /design → design tokens + screen specs
-│   │   ├── graph.md              ← /graph → split into layers/tasks + layer-plan diagram
-│   │   ├── change.md             ← /change → post-build change request (reads spec/changes/ → agent change-request)
-│   │   ├── bug-check.md          ← /bug-check → read-only sweep, list defects
-│   │   ├── bug.md                ← /bug  → fix ONE known bug (→ agent change-request)
-│   │   ├── feature.md            ← /feature → Change Request workflow (→ agent change-request)
-│   │   ├── spec-init.md          ← /spec-init → reverse-engineer spec for an EXISTING project (no spec yet)
-│   │   ├── spec-publish.md       ← /spec-publish → publish spec for the test template (usually automatic)
-│   │   ├── resume.md             ← /resume → continue from Run Journal (cross-session)
-│   │   └── dashboard.md          ← /dashboard → Vibe Code Studio (tools/vibe-studio/, read-only)
-│   └── plugins/loop-guard.ts     ← Doom-loop guard + usage() gate
-│
-├── docs/                         ← Drop your project docs here (optional)
-│   ├── INDEX.md                  ← Canonical vs historical classification
-│   ├── BRD.md                    ← Business requirements (template)
-│   ├── DESIGN.md                 ← Design spec / Figma notes (template)
-│   ├── API_SPEC.md               ← API overview + pointer (no hand-embedded code)
-│   ├── ERD.md                    ← Schema overview + pointer
-│   ├── PERMISSION.md             ← Roles + guard order (synced from code)
-│   ├── diagrams/                 ← archify diagrams (illustrative, verify vs code)
-│   ├── smoke-tests/              ← MAINTENANCE_TEMPLATE_SMOKE.md (template, no app code)
-│   └── generated/                ← AUTO-GENERATED inventory (do not edit)
-│       └── inventory.md
-│
-├── scripts/
-│   ├── generate-inventory.mjs         ← Deterministic inventory generator
-│   ├── detect-profile.mjs             ← Detect stack → suggest project-config (used by /brainstorm)
-│   ├── apply-verify-permissions.mjs   ← Sync verify-command allow rules into reviewer/spec-validator
-│   └── template-sync.mjs              ← One-command sync of template-owned files into a project (see Getting Started → Syncing)
-│
-├── .agent/
-│   ├── FEATURE_WORKFLOW.md       ← ✅ Workflow entry (bug/feature/update) — minimal; details in workflows/
-│   ├── workflows/                ← Detailed per-workflow files (loaded on demand, not every turn)
-│   │   ├── bug.md                ← §2 Bug workflow + §2b bug discovery sweep
-│   │   ├── change.md             ← §3 Change Request workflow (feature / update)
-│   │   └── state-commit.md       ← §2.8 commit-first + §5 state/paths + §7 model mapping
-│   ├── brainstorm.md             ← ✅ Read spec/code → clarify requirements + set config → .context/project-config.md
-│   ├── design.md                 ← Design Agent: design tokens + screen specs (before layer split)
-│   ├── graph.md                  ← Split spec/design → layers + tasks (dependency order)
-│   ├── loop.md                   ← Execute tasks in parallel (ReAct, worktree-per-task, dispatcher merges)
-│   ├── devops.md                 ← Git init, CI/CD, deploy (layer 0 + after each layer + final)
-│   ├── rollback.md               ← Git checkpoint + revert strategy
-│   ├── blackboard.md             ← Shared state (.context/progress.json is the source of truth)
-│   ├── context-manager.md        ← Compress context when it grows too large
-│   ├── references/               ← taste-skill-v2.md (anti-slop design reference)
-│   ├── spec-validator.md         ← Validate spec vs code/docs
-│   ├── spec-init.md              ← /spec-init: reverse-engineer spec for an EXISTING project
-│   ├── spec-publish.md           ← /spec-publish: publish spec + test-scope for the test template
-│   ├── reviewer.md               ← Independent code review
-│   ├── error-analyzer.md         ← Root cause analysis + error memory
-│   └── change-request.md        ← ⭐ the ONLY agent for all changes (feature + bug) — reads spec/changes/
-│
-├── skills/
-│   ├── react-nodejs/
-│   │   ├── conventions.md        ← Coding style, folder structure
-│   │   ├── stack.md              ← Libraries, tools, versions
-│   │   ├── patterns.md           ← API, auth, DB, testing patterns
-│   │   ├── common-errors.md     ← Known issues + fixes
-│   │   └── design-tokens.md     ← Design tokens (generated by Design Agent)
-│   ├── security/                 ← 🔒 Security skills (mandatory)
-│   │   ├── semgrep-scan.md          ← Static analysis security scan
-│   │   ├── api-owasp.md             ← OWASP API Top 10 checklist
-│   │   ├── jwt-security.md          ← JWT algorithm/signature hardening
-│   │   ├── bola-idor.md             ← Broken Object Level Authorization
-│   │   ├── sharp-edges.md           ← Secure defaults & footgun config
-│   │   ├── supply-chain-audit.md    ← dependency audit + dependency risk
-│   │   └── codex-security.md        ← OpenAI Codex Security CLI scan/fix (AI-driven, curated)
-│   ├── monitoring/               ← 📊 Monitoring skills (mandatory)
-│       ├── otel-instrumentation.md  ← OTel traces/metrics/logs (backend)
-│       ├── otel-browser.md          ← Browser RUM (Web Vitals, JS errors)
-│       ├── otel-collector.md        ← Collector config (receivers/exporters)
-│       ├── otel-semantic-conventions.md ← OTel naming compliance
-│       └── production-monitoring.md ← Health check, uptime, structured logging
-│   ├── responsive-web/          ← 📱 Responsive design checklist (375/768/1280)
-│   ├── archify/                 ← 🗺️ Architecture/workflow/sequence/dataflow diagrams → self-contained HTML (tt-a1i/archify, curated)
-│   ├── frontend-checklist/       ← ✅ Frontend quality gate: HTML/a11y/SEO/perf/images/security/privacy (curated from thedaviddias/Front-End-Checklist)
-│   ├── superpowers/             ← 🧠 Debug Iron Law + TDD (obra/superpowers)
-│   ├── brainstorming/           ← 💬 Clarify requirements → propose approaches → design doc before coding (the "clarify" half of /brainstorm)
-│   ├── ponytail/                ← 🪶 Lazy senior dev ladder (DietrichGebert)
-│   ├── impeccable/              ← 🎨 UI craft-floor + polish (pbakaus)
-│   ├── ui-ux-pro-max/           ← 🧩 Design intelligence (nextlevelbuilder)
-│   ├── scalability-architecture/ ← 📦 OPTIONAL scalability tiers — only when user enables the option
-│   ├── karpathy-guidelines/      ← ✂️ Surgical changes + think before coding (andrej-karpathy-skills)
-│   ├── aislop/                   ← 🧹 AI-slop detection gate (scanaislop/aislop, curated) — reviewer runs aislop scan, score ≥ 80
-│   ├── anti-slop/                ← 🧬 Oxlint rules against low-evidence TS/JS (dmmulroy/anti-slop, curated)
-│   ├── open-code-review/         ← 🔍 Alibaba OCR gate (alibaba/open-code-review, curated) — CRITICAL → FAIL
-│   ├── ai-readable-codebase/     ← 🧠 Code for 2 readers (human + AI) — clear names, low indirection, README+ARCHITECTURE required
-│   ├── ai-friendly-web/          ← 🌐 AI-ready web: llms.txt, robots for AI crawlers, sitemap, JSON-LD, OpenAPI
-│   ├── m3e-canvas/               ← 🖼️ Sketch M3 UI in browser → vibe prompt (lnkiai/m3e-canvas, curated)
-│   └── blitzstrike/              ← ⚡ MCP pentest toolbelt (shinthink/blitzstrike, curated) — optional security
-│
-├── tasks/                        ← Maintenance task board
-│   ├── README.md                 ← Task file format + rules
-│   ├── feature-<slug>/phase-<N>-task-<NN>.md
-│   └── bug-<slug>/               ← scan.md (/bug-check) + phase-<N>-task-<NN>.md
-│
-├── .context/
-│   ├── progress.json             ← Current work-item status (features[] / bugs[])
-│   ├── session-policy.json       ← Usage gate thresholds (loop-guard)
-│   ├── runs/                     ← Run Journal per task (cross-session resume)
-│   │   └── _TEMPLATE.md
-│   ├── project-config.md         ← ✅ Project config (branch, pm, checks, DB, models) — written by /brainstorm
-│   ├── decisions.md              ← Architecture decisions log
-│   ├── spec-notes.md             ← Spec build notes (/spec-init)
-│   ├── error-memory.md           ← Errors encountered + fixes
-│   └── review-reports/           ← Reviewer / spec-validator reports
-│
-└── .devops/
-    ├── templates/
-    │   ├── vercel.md
-    │   ├── railway.md
-    │   ├── docker-vps.md
-    │   └── generic.md
-    ├── environments.md
-    └── deploy-log.md
+/start
+ 1. Đọc spec .......... có SPECIFICATIONS.md thì dùng; chưa có → /spec-init dựng từ code có sẵn
+                        rồi spec-validator kiểm tra spec khớp với code/tài liệu (tối đa 2 vòng)
+ 2. Brainstorm ........ hỏi cho rõ yêu cầu → tài liệu thiết kế + cấu hình dự án   ⏸ bạn duyệt thiết kế
+ 3. Design ............ (nếu có giao diện) màu, chữ, khoảng cách, từng màn hình      ⏸ bạn xác nhận
+ 4. Graph ............. chia việc thành các layer, mỗi layer gồm nhiều task         ⏸ bạn duyệt kế hoạch
+ 5. Loop .............. làm từng layer (chi tiết bên dưới)                          ⏸ bạn duyệt sau mỗi layer
+ 6. Deploy ............ git + CI/CD, đưa lên staging → production                  ⏸ bạn duyệt trước khi lên production
 ```
 
----
-
-## 🔒 Security Integration
-
-The template ships with built-in security rules (read and applied mandatorily by multiple agents) to ensure the generated code meets security standards.
-
-### Skills (`skills/security/`)
-
-| Skill | Purpose |
-|-------|---------|
-| `semgrep-scan.md` | Static analysis security scan before commit |
-| `api-owasp.md` | OWASP API Top 10 checklist for every endpoint |
-| `jwt-security.md` | JWT hardening (alg pinning, no `none`, strong secret) |
-| `bola-idor.md` | Object-level authorization (every `/:id` verifies ownership) |
-| `sharp-edges.md` | Secure defaults & footgun config/secret |
-| `supply-chain-audit.md` | Configured package-manager audit + dependency takeover risk |
-| `codex-security.md` | OpenAI Codex Security CLI — AI-driven scan/fix (curated, optional) |
-
-### 3 Mandatory Checkpoints
-
-1. **When coding** (`loop.md`) → read the security skill before writing any file that handles input/auth/DB
-2. **When reviewing** (`reviewer.md`) → run semgrep + configured dependency audit + OWASP checklist before PASS (NORMAL/STRICT; FAST only when the diff touches input/auth/DB/secret/deps)
-3. **When pushing** (`devops.md` / CI) → configured dependency audit + semgrep scan in CI
-
-> 🔴 ERROR-severity security finding or high/critical CVE → **DO NOT PASS / do not merge**.
-
----
-
-## 📊 Monitoring Integration
-
-The template ships with built-in production monitoring (uptime + runtime observability) based on **OpenTelemetry** — vendor-neutral, works for both web and mobile.
-
-### Skills (`skills/monitoring/`)
-
-| Skill | Purpose |
-|-------|---------|
-| `otel-instrumentation.md` | OTel traces/metrics/logs for Node.js/Next.js backend |
-| `otel-browser.md` | Browser RUM (Web Vitals, JS errors, route tracing) |
-| `otel-collector.md` | Collector config (receivers/processors/exporters) |
-| `otel-semantic-conventions.md` | OTel naming compliance (span/attribute) |
-| `production-monitoring.md` | Health check, uptime, structured logging, dashboard |
-
-### Keys setup (Phase 0.5)
-
-Monitor keys/tokens (OTLP endpoint, service name, uptime) are stored in `.env.local` during `/brainstorm` (along with git setup).
-
-### 3 Mandatory Checkpoints
-
-1. **When coding** (`loop.md`) → read the monitoring skill before writing API/performance/logging files
-2. **When reviewing** (`reviewer.md`) → check health endpoint, structured logging, OTel naming before PASS
-3. **When pushing** (`devops.md` / CI) → verify the health endpoint exists in CI
-
----
-
-## ⚙️ Workflow Skills Integration
-
-The template ships with curated workflow skills (curated from well-known open-source repos — picking the essence, not copying verbatim) to raise code + UI quality throughout the pipeline.
-
-### Skills (`skills/`)
-
-| Skill | Source | When used / Purpose |
-|-------|-------|---------------------|
-| `superpowers/` | obra/superpowers (270k⭐) | Every coding task — **Iron Law debug** (no fix without root cause) + **TDD test-first** |
-| `brainstorming/` | curated (in-house) | **Before coding** a feature/big change — clarify requirements one question at a time, propose 2-3 approaches + trade-offs, present the design, write `docs/specs/*-design.md`, get user approval before implementing (HARD-GATE). The "clarify" half of `/brainstorm` |
-| `archify/` | tt-a1i/archify (curated, MIT) | **Diagrams** — architecture/workflow/sequence/dataflow/lifecycle → self-contained HTML (dark/light, export PNG/SVG). Hooked into brainstorm (architecture gap), design (diagrams in design-spec), graph (layer-plan diagram at human checkpoint), reviewer (verify diagrams match real code) |
-| `frontend-checklist/` | thedaviddias/Front-End-Checklist (curated) | Reviewer reviews **UI/public-facing** tasks — HTML semantics, accessibility/WCAG, SEO (title/canonical/OG/structured data/sitemap), Core Web Vitals (LCP/CLS/INP), images, frontend security (CSP/SRI/cookies), privacy. Curated: only critical + high priority rules
-| `impeccable/` | pbakaus/impeccable (58k⭐) | Reviewer reviews **UI** tasks — craft-floor (contrast, depth, type, states, browser surfaces) + refuse-list AI slop |
-| `ui-ux-pro-max/` | nextlevelbuilder/ui-ux-pro-max (115k⭐) | Design Agent — design intelligence by product type (10 priority categories: a11y, touch, performance, style, layout…) |
-| `ponytail/` | DietrichGebert/ponytail (100k⭐) | Loop while implementing — **lazy senior dev ladder**, stop at the simplest solution, avoid over-engineering |
-| `scalability-architecture/` | curated (in-house) | **OPTIONAL** — scalability tiers (Standard/High-Traffic/Enterprise). Only when the user enables the Scalability Option at `/brainstorm`. Avoids over-engineering: do not apply microservices/sharding/K8s when not needed |
-| `karpathy-guidelines/` | andrej-karpathy-skills (curated) | Loop when editing old code — **surgical changes** (touch only what's needed, no drive-by refactor) + Reviewer when reviewing diffs — **assumption check** (state assumptions, don't silently choose). Complements ponytail (simplicity) + superpowers (goal-driven) |
-| `aislop/` | scanaislop/aislop (curated, MIT) | Reviewer reviews **code changes** — deterministic AI-slop scan (narrative comments, swallowed errors, hidden fallbacks, `as any`, duplication, dead code, todo stubs), score 0-100 ≥80 gate, `fix --safe` mechanical, offline no API key |
-| `anti-slop/` | dmmulroy/anti-slop (curated, MIT) | Builder/Reviewer with TS/JS — **Oxlint rules** block low-evidence patterns (no-reduce-accumulator-copy, no-object-parameters, no-unsafe-dictionary-type, type assertion needs a safety comment). Blocks at the lint layer; complements aislop (content smell) + OCR (real bugs) |
-| `open-code-review/` | alibaba/open-code-review (curated, Apache-2.0) | Reviewer reviews **code changes** — hybrid deterministic + LLM, precise line-level comments, built-in ruleset (NPE/thread-safety/XSS/SQLi). Delegation mode needs no API key. CRITICAL → FAIL |
-| `ai-readable-codebase/` | curated (in-house) | Builder/Reviewer — code for 2 readers (human + AI): self-descriptive names, low indirection, 1 file 1 responsibility, README + ARCHITECTURE required. Reviewer checks AI-chaos indicators (≥3 → FAIL) |
-| `ai-friendly-web/` | curated (in-house) | Reviewer/DevOps for public web tasks — AI-ready web: `llms.txt`, `robots.txt` for AI crawlers, `sitemap.xml`, JSON-LD, OpenAPI. Missing → MAJOR → FAIL |
-| `m3e-canvas/` | lnkiai/m3e-canvas (curated, MIT) | Design Phase 3 (optional) — sketch M3 UI in the browser → vibe prompt, save to `.context/design-spec.md`. Complements ui-ux-pro-max |
-| `blitzstrike/` | shinthink/blitzstrike (curated, MIT) | Reviewer for sensitive STRICT tasks (optional) — MCP pentest (BLITZ → EAGLE-EYE → STRIKE). Only STRIKE-validated findings block; not installed → skip |
-| `security/codex-security.md` | openai/codex-security (curated, npm `@openai/codex-security`) | Reviewer for sensitive tasks (optional) — AI-driven scan/fix; **CRITICAL verified** → FAIL, ≥3 MAJOR → FAIL; not logged in / no network → mark `N/A`, do not block PASS |
-
-### Mandatory Checkpoints
-
-1. **When debugging** (`error-analyzer.md`) → Iron Law: **NO FIXES WITHOUT ROOT CAUSE INVESTIGATION FIRST**. Read `superpowers/systematic-debugging.md` before proposing a fix. ≥3 failed fixes = suspect the architecture, don't try fix #4
-2. **When implementing** (`loop.md`) → TDD test-first (`superpowers/test-driven-development.md`) + ponytail ladder; test fails → write minimal code to pass
-3. **When reviewing UI** (`reviewer.md`) → run craft-floor (`impeccable/SKILL.md`): contrast ≥4.5:1, refuse identical card grids / hero-metric / eyebrow / gradient text / emoji icons + **Frontend Checklist Gate** (`frontend-checklist/SKILL.md`): HTML semantics, a11y, SEO, Core Web Vitals, images, frontend security, privacy — CRITICAL items FAIL → task FAIL
-4. **When designing** (`design.md`) → generate a design system by product type (`ui-ux-pro-max/SKILL.md`), cross-check against taste-skill v2 anti-slop (prefer taste-skill on conflict); for public pages also declare SEO metadata + image strategy (`frontend-checklist/SKILL.md`)
-5. **When reviewing UI** (`reviewer.md`) → run responsive checklist gate (`responsive-web/SKILL.md`) at 375/768/1280px
-6. **When coding TS/JS** (`loop.md` / `builder`) → `anti-slop/SKILL.md`: Oxlint rules block low-evidence patterns; reviewer runs `npx oxlint` alongside `aislop scan`
-7. **When reviewing code** (`reviewer.md`) → `open-code-review/SKILL.md` (optional): `ocr` CRITICAL finding → FAIL; `ai-readable-codebase/SKILL.md`: AI-chaos indicators ≥3 → FAIL
-8. **When reviewing public web** (`reviewer.md` / DevOps) → `ai-friendly-web/SKILL.md`: missing `llms.txt`/`robots.txt`/`sitemap.xml` → MAJOR → FAIL
-9. **When designing a screen** (Phase 3, optional) → `m3e-canvas/SKILL.md` sketch → prompt into `.context/design-spec.md`
-10. **When reviewing a sensitive STRICT task** (optional) → `blitzstrike/SKILL.md`: only STRIKE-validated findings block; not installed → skip
-
----
-
-## How It Works
-
-> 📌 **Start a project:** type **once** `/start` — the chain **runs continuously, auto-advances between steps**: read spec (`/spec-init` if missing) → brainstorm (clarify requirements + design doc + config) → design (design spec + tokens) → graph (split into layers/tasks) → **loop**. It only **STOPS at checkpoints** for approval; **you never re-type a command for each step**.
-> Once the build is done → `/change` for all changes. `/brainstorm`, `/design`, `/graph` are **manual overrides** (run them by hand when you want to re-run one step).
-
-### Pipeline
+**Bên trong một layer** (bước 5):
 
 ```
-🚀 /start  (type once — the chain runs continuously, auto-advances, stops only at ⏸ checkpoints)
-├─ 1. Read spec    → use it if it exists; otherwise /spec-init; then spec-validator      ⏸ (validator must PASS)
-├─ 2. Brainstorm   → design doc docs/specs/ + config .context/project-config.md          ⏸ approve design
-├─ 3. Design       → design tokens + screen specs .context/design-spec.md                ⏸ confirm tokens
-└─ 4. Graph        → tasks/<slug>/layer-N-task-NN.md + layer-plan diagram                ⏸ approve plan
-    │
-    ▼  (auto-continues after you reply "ok")
-Loop Agent — execute tasks in PARALLEL (ReAct per task, worktree-per-task)
-├─ Dispatcher  plan --layer N → split into parallel waves (by file independence)
-├─ per task (SPAWNED IN PARALLEL, each in its own git worktree):
-│    ├─ 5a Builder   code + test (TDD)
-│    ├─ 5b Observe   test / lint / typecheck / build
-│    ├─ 5c Error Analyzer → fix → retry (max 3)
-│    ├─ 5d Reviewer  independent review (different model)
-│    └─ commit inside worktree
-└─ 5e Merge     dispatcher merges all task branches → verify whole layer → write progress.json once → cleanup
-    │
-    ▼
-⏸ Human Checkpoint → next layer (Layer N+1 only unlocks when Layer N PASSes + you approve)
-   (DevOps agent: git init/CI-CD at layer 0, CI checks after each layer, deploy at the final layer)
-
-────────── Afterwards: all changes ──────────
-spec/changes/<file>.md → /change → agent change-request
-├─ classify: BUG / ADDITIVE / MODIFY / REMOVE
-├─ spec delta + ★ Spec Publisher (spec/updates/ + spec/test-scope/current.json)
-├─ loop(builder/reviewer) → spec-validator
-└─ progress + commit-first → change file archive
+Các task độc lập của layer chạy SONG SONG — mỗi task một "git worktree" riêng nên không giẫm chân nhau
+  builder   viết code + test (phần quan trọng viết test trước) → chạy kiểm tra cho phần mình sửa
+              lỗi?  → error-analyzer tìm nguyên nhân gốc → sửa lại (tối đa 3 lần, quá thì đánh dấu BLOCKED)
+  reviewer  (model khác) review độc lập
+              PASS  → commit trong worktree của task
+              FAIL  → trả lại builder sửa (tối đa 2 vòng, quá thì báo bạn)
+Cả layer xong → dispatcher (`scripts/parallel-dispatch.mjs`) gộp các nhánh → chạy kiểm tra tổng thể 1 lần → ghi tiến độ → bạn duyệt
 ```
 
-### Step-by-step — which agent handles which step
+**Sau khi dựng xong:** không chạy lại `/start`. Mọi thay đổi đi qua `/change` (xem mục 9).
 
-> Subagent = `.opencode/agent/*.md` (invoked via the `task` tool). Prompt-level = `.agent/*.md` (read and executed in the main session).
+## 3. Các agent — làm gì và chạy thế nào
 
-| Step | What | Subagent | Prompt-level | Skill | Output | Gate |
-|---|---|---|---|---|---|---|
-| **0** | Session start / resume | — | `AGENTS.md`, `.agent/blackboard.md` | — | reads `progress.json` (`activeWorkItem`); if in-progress → `/resume` | — |
-| **1a** | Build spec from code (if none) | **`spec-init`** | `.agent/spec-init.md` | — | `SPECIFICATIONS.md` + `spec/` + `spec/test-scope/current.json` | read-only, once |
-| **1b** | Validate spec vs code/docs | **`spec-validator`** | `.agent/spec-validator.md` | — | report `.context/review-reports/spec-validation.md` | PASS → step 2 · FAIL → clarify, re-validate (max 2 rounds) |
-| **2** | Clarify requirements + set config | — | `.agent/brainstorm.md` | `brainstorming` | design doc `docs/specs/*.md` + `.context/project-config.md` (+ secrets → `.env.local`) | ⏸ **approve design** — HARD-GATE: no code before approval |
-| **3** | Design tokens + screen specs (if UI) | **`design`** | `.agent/design.md` | `impeccable`, `taste-skill-v2`, `ui-ux-pro-max` | `skills/react-nodejs/design-tokens.md` + `.context/design-spec.md` (+ archify diagram) | ⏸ **confirm tokens** |
-| **4** | Split into layers + tasks (dependency order) | **`graph`** | `.agent/graph.md` | `archify` | `tasks/<slug>/layer-{N}-task-{NN}.md` + `docs/diagrams/layer-plan.html` + `progress.json` | ⏸ **approve plan** |
-| **5a** | Implement independent tasks (+ tests, TDD) **IN PARALLEL** — each task in its own **git worktree**, each `builder` runs the full loop | **`builder`** ×N (hard: `builder-strong`, opt-in) | `.agent/loop.md` (Parallel Execution Model) + `scripts/parallel-dispatch.mjs` | `superpowers`, `ponytail`, `karpathy-guidelines`, `security`, `monitoring` | code + tests (committed in worktree) | — |
-| **5b** | Observe: test / lint / typecheck / build | — | `.agent/loop.md` | — | verify results (commands from `project-config`) | FAIL → 5c |
-| **5c** | Root cause + fix | (`error-analyzer`) | `.agent/error-analyzer.md` | `superpowers/systematic-debugging` | `.context/error-memory.md` | retry max 3 → `BLOCKED` |
-| **5d** | Independent review | **`reviewer`** | `.agent/reviewer.md` | `aislop`, `anti-slop`, `open-code-review`, `impeccable`, `frontend-checklist` | `.context/review-reports/<feature\|bug>-<slug>-phase-<N>-task-<NN>-round-<R>-review.md` | PASS → 5e · FAIL → back to 5a (max 2 rounds) |
-| **5e** | Close-out task | — | `.agent/loop.md`, `.agent/FEATURE_WORKFLOW.md` §6 + `.agent/workflows/state-commit.md` §2.8/§5 | — | Doc Impact/Reconcile → `progress.json` → **commit** (1 task = 1 commit) | — |
-| **5e-merge** | Merge parallel tasks into the integration branch + verify the whole layer + write `progress.json` once + clean up worktrees | **Dispatcher itself** (no child agent) | `.agent/loop.md` (Merge steps) + `scripts/parallel-dispatch.mjs merge/cleanup` + `tools/progress-write.mjs` | — | integration branch `layer-N-integration` + updated `progress.json` | conflict → that task re-runs sequentially |
-| **5f** | Compact context | — | `.agent/context-manager.md` | — | `.context/compressed-summary.md` | every 3 tasks + end of layer |
-| **5g** | End of layer → phase review | **`spec-validator`** *(conditional)* | `.agent/spec-validator.md` | — | phase report | ⏸ **checkpoint after each layer** — Layer N+1 unlocks only when Layer N PASSes + you approve; spec-validator runs only when the layer has a STRICT task / ≥5 tasks / is the last layer (`.agent/reviewer.md` §Phase Review) |
-| **5h** | End of last layer (initial build) → hand off test scope | **`spec-publisher`** | `.agent/spec-publish.md` | — | `spec/test-scope/current.json` (trigger: initial-build, scopeVersion +1) + `spec/CHANGELOG.md` | committed with close-out |
-| **6** | Git init / CI-CD / deploy | — | `.agent/devops.md` (+ `.devops/templates/*`) | `ai-friendly-web` | git repo, `.github/workflows/*` (generated **before** push), deploy staging→prod | ⏸ **approve production deploy** |
-| **7** | Rollback on failure | — | `.agent/rollback.md` | — | tag `layer-N-done`, revert to checkpoint | notify human |
+**Bạn không cần gọi từng agent.** Bạn gõ lệnh (hoặc nói yêu cầu bằng lời); `AGENTS.md` nhận diện ý định rồi gọi đúng agent. Mỗi agent con (subagent) chạy trong ngữ cảnh riêng, sạch, nên không bị lẫn việc của nhau.
 
-**Runtime hand-off:** every subagent call writes the Run Journal **write-ahead** (`.context/runs/<type>-<slug>-<phaseTask>.md`), printing `▶ START` before / `✅ DONE` after (§ Session Handoff).
-
-### After the build — every change goes through one agent
-
-| Entry | Agent | Steps |
+| Agent | Làm gì | Chạy khi nào |
 |---|---|---|
-| `/change` · `/bug` · `/feature` | **`change-request`** (+ `.agent/change-request.md`) | classify BUG / ADDITIVE / MODIFY / REMOVE → spec delta → **`spec-publisher`** (bump `spec_version` + `spec/updates/` + `spec/test-scope/current.json`) → `spec-validator` → phase/task → `loop`(builder→reviewer) → `spec-validator` (phase close, conditional — `.agent/reviewer.md` §Phase Review) → doc reconcile → progress → commit → archive change file |
-| `/bug-check` | — (read-only) | sweep the area, list defects into `tasks/bug-<slug>/scan.md`, **STOP for you to choose** — does NOT call builder |
-| `/spec-publish` | **`spec-publisher`** | publish spec + test-scope (usually automatic inside change-request; use manually when needed) |
+| `builder` | Viết code + test cho đúng **một** task, trong worktree riêng; không làm lố phạm vi; không push/merge | Tự gọi ở bước Loop, nhiều bản chạy song song |
+| `builder-strong` | Như `builder` nhưng cho task khó | **Chỉ khi bạn yêu cầu rõ** (opencode sẽ hỏi xác nhận) |
+| `reviewer` | Review độc lập, **chỉ báo lỗi, không sửa code**; tự chọn mức `FAST`/`NORMAL`/`STRICT` | Sau khi `builder` xong từng task |
+| `spec-validator` | Đối chiếu spec với code/tài liệu; cuối layer kiểm "đã làm đủ spec chưa" | Đầu `/start`; cuối layer (có điều kiện, xem mục 4) |
+| `spec-init` | Đọc code có sẵn → dựng `SPECIFICATIONS.md` | `/spec-init`, hoặc tự chạy trong `/start` nếu chưa có spec |
+| `design` | Chốt design token + spec từng màn hình | Bước 3 của `/start`, hoặc `/design` |
+| `graph` | Chia việc thành layer + task theo thứ tự phụ thuộc | Bước 4 của `/start`, hoặc `/graph` |
+| `change-request` | Agent **duy nhất** xử lý mọi thay đổi sau khi dựng xong (tính năng + bug) | `/change`, `/feature`, `/bug` |
+| `spec-publisher` | Cập nhật spec + xuất "phạm vi test" cho template test | Tự chạy sau mỗi thay đổi, hoặc `/spec-publish` |
 
-> 💡 **The test loop:** every change leaves behind `spec/test-scope/current.json` → the test template runs `/autotest` (creates test cases from the new spec; user approves → headless run → browser run) and `/retest` (re-runs already-tested cases).
+Một số vai chạy ngay trong phiên chính (là file prompt trong `.agent/`, không phải subagent): `error-analyzer` (tìm nguyên nhân gốc khi lỗi), `devops` (git, CI/CD, deploy), `rollback` (quay về mốc `layer-N-done`), `context-manager` (nén ngữ cảnh khi dài), `blackboard` (trạng thái chung — `.context/progress.json` là nguồn sự thật).
 
----
+**Cách chạy:**
 
-## Agent Roles
+- **Cả chuỗi:** `/start`. **Từng bước bằng tay:** `/brainstorm`, `/design`, `/graph`.
+- **Muốn review một việc:** nói "review task ..." — `AGENTS.md` gọi `reviewer` (chỉ đọc, không sửa).
+- **Mỗi lần gọi agent**, hệ thống ghi một "nhật ký chạy" vào `.context/runs/` (in `▶ START [agent: ...]` trước, `✅ DONE [agent: ...]` sau) — nên phiên mới (`/resume`) đọc lại và đi tiếp từ chỗ dừng an toàn.
+- **Xem trực quan:** `/dashboard` mở bảng theo dõi agent/task (chỉ đọc).
 
-**Maintenance (default)** — real subagents live in `.opencode/agent/` (clean context, `edit: deny` where applicable):
+## 4. Review hoạt động thế nào
 
-| Agent | File | Description |
-|-------|------|-------------|
-| **Builder** | `.opencode/agent/builder.md` | Implement one task + tests in its own git worktree; no scope creep; commits in-worktree only; never pushes/merges |
-| **Builder (strong)** | `.opencode/agent/builder-strong.md` | Same, for hard tasks — **opt-in only**, gated by `permission.task` |
-| **Reviewer** | `.opencode/agent/reviewer.md` | Independent review, risk level FAST/NORMAL/STRICT (`edit: deny`) |
-| **Spec Validator** | `.opencode/agent/spec-validator.md` | Cross-check spec/phase vs requirements (`edit: deny`) |
-| **Change Request** ⭐ | `.opencode/agent/change-request.md` | **The ONLY agent for all post-build changes** (new feature + bug fix) — reads `spec/changes/`, spec-publish + test-scope. Entry: `/change`, `/bug`, `/feature` |
-| **Design** | `.opencode/agent/design.md` | Produce design tokens + screen specs (`.context/design-spec.md`); automatic within `/start` |
-| **Graph** | `.opencode/agent/graph.md` | Split spec/design → layers + tasks (dependency order) + layer-plan diagram |
-| **Spec Init** | `.opencode/agent/spec-init.md` | Reverse-engineer spec for an EXISTING project (no spec yet) |
-| **Spec Publisher** | `.opencode/agent/spec-publisher.md` | Auto-bump spec + produce `spec/test-scope/current.json` for the test template |
+Thiết kế để **kiểm tra đủ nhưng không làm thừa**:
 
-**Prompt-level agents in `.agent/`:**
+- **Reviewer tự chọn mức:** `FAST` (thay đổi nhỏ, không đụng phần nhạy cảm), `NORMAL` (mặc định), `STRICT` (auth/phân quyền, DB/schema, API dùng chung, thanh toán, bảo mật, cron/webhook, hoặc chưa rõ nguyên nhân). Mức càng cao chạy càng nhiều cổng (bảo mật, chống code cẩu thả, độ dễ đọc, review tự động...); `FAST` rất gọn.
+- **Chỉ kiểm tra phần đã sửa.** Không chạy lại lệnh đã PASS khi code không đổi. Toàn bộ test chạy **một lần** ở bước gộp layer.
+- **Khi FAIL:** builder tự kiểm từng góp ý — đúng thì sửa, sai thì phản biện kèm bằng chứng (không sửa mù). Vòng 2 chỉ kiểm lại các góp ý cũ + phần vừa sửa. Quá 2 vòng thì báo bạn.
+- **Cuối layer**, `spec-validator` chỉ chạy khi layer có task `STRICT`, từ 5 task trở lên, là layer cuối, hoặc bạn yêu cầu; các trường hợp còn lại ghi `phase review: skipped (<lý do>)` trong báo cáo chốt.
+- **Báo cáo chốt gửi bạn:** bảng `task | mức | kết quả | kiểm tra` — bạn duyệt rồi mới sang layer sau.
 
-| Agent | File | Description |
-|-------|------|-------------|
-| **Spec Validator** | `.agent/spec-validator.md` | Cross-validates spec against code/docs; detects conflicts |
-| **Spec Init** | `.agent/spec-init.md` | Reverse-engineer spec for an EXISTING project (no spec yet) |
-| **Spec Publisher** | `.agent/spec-publish.md` | Publish spec + test-scope for the test template |
-| **Loop Builder** | `.agent/loop.md` | Implements tasks using ReAct (read → plan → code → test → fix) |
-| **Reviewer** | `.agent/reviewer.md` | Independent code review with a different model |
-| **Error Analyzer** | `.agent/error-analyzer.md` | Root cause analysis; builds error memory to prevent recurrence |
-| **Change Request** ⭐ | `.agent/change-request.md` | **The ONLY agent for all post-build changes** (feature + bug); wrapper subagent at `.opencode/agent/change-request.md` |
-| **Design** | `.agent/design.md` | Design tokens + screen specs before the layer split (anti-slop: taste-skill + ui-ux-pro-max) |
-| **Graph** | `.agent/graph.md` | Split spec → layers/tasks by dependency; Layer N+1 only unlocks when Layer N PASSes + user approves |
-| **DevOps** | `.agent/devops.md` | Git init, CI/CD files, deploy (staging → prod), health check |
-| **Rollback** | `.agent/rollback.md` | Git checkpoint (tag `layer-N-done`) + revert strategy |
-| **Blackboard** | `.agent/blackboard.md` | Shared state — `.context/progress.json` is the source of truth |
-| **Context Manager** | `.agent/context-manager.md` | Compress context when it grows too large (pin + trim) |
+## 5. Các lệnh
 
----
+| Lệnh | Dùng khi |
+|---|---|
+| `/start` | Dựng dự án lần đầu — chạy cả chuỗi (mục 2) |
+| `/spec-init` | Dựng spec từ code có sẵn (chạy 1 lần; `/start` tự gọi nếu thiếu spec) |
+| `/brainstorm` · `/design` · `/graph` | Chạy tay từng bước của chuỗi (khi muốn làm lại một bước) |
+| `/change` | Xử lý các thay đổi đã ghi trong `spec/changes/` (tính năng hoặc bug) — cửa vào chính sau khi dựng xong |
+| `/feature <mô tả>` | Thêm/sửa/bỏ một tính năng (đi qua `change-request`) |
+| `/bug <mô tả>` | Sửa **một** bug đã biết (tìm nguyên nhân gốc trước) |
+| `/bug-check <khu vực>` | Soi một khu vực, liệt kê lỗi — chỉ đọc, dừng chờ bạn chọn |
+| `/spec-publish` | Xuất spec + phạm vi test cho template test (thường tự chạy) |
+| `/resume` | Tiếp tục việc dở từ nhật ký chạy (`/resume feature/<slug>`, `/resume bug/<slug>`) |
+| `/dashboard` | Mở dashboard theo dõi agent/task (chỉ đọc) |
 
-## docs/ Folder
+## 6. Chọn model cho từng vai
 
-The `docs/` folder is where you drop any existing project documentation. The agent automatically classifies each file by content — no need to follow a naming convention.
+Để tránh thiên vị, **mỗi vai review dùng model khác họ với builder**: `reviewer` khác `builder`, `spec-validator` dùng họ thứ ba nếu có.
 
-### Supported Doc Types
+1. Chạy `/brainstorm` — nó hỏi model cho từng vai và ghi vào `.context/project-config.md` (mục `models:`).
+2. Bỏ comment dòng `model:` trong `.opencode/agent/*.md` tương ứng.
+3. **Khởi động lại opencode.**
 
-| Type | Detected by | Template file |
-|------|-------------|---------------|
-| Business Requirements (BRD/PRD) | "user story", "acceptance criteria", "business rule" | `docs/BRD.md` |
-| Design Spec | screen names, colors, layout, component names | `docs/DESIGN.md` |
-| API Spec | endpoints, request/response schemas, HTTP methods | `docs/API_SPEC.md` |
-| Database Schema (ERD) | table definitions, relationships, indexes | `docs/ERD.md` |
+Chưa làm bước 2–3 thì mọi subagent dùng chung model chính (builder = reviewer) — vẫn chạy được nhưng mất lợi thế review chéo.
 
-### docs/INDEX.md (classification)
+## 7. Skill (kỹ năng)
 
-`docs/INDEX.md` splits docs into **canonical** (source of truth, used to validate) vs **historical**
-(reference only, never blocks). Example entries:
+Thư mục `skills/` chứa các bộ hướng dẫn chuyên môn. **Agent tự đọc skill phù hợp với việc đang làm** — bạn không cần gọi. Skill giúp agent làm theo cách chuẩn thay vì tự mò, và cho reviewer một bộ tiêu chí rõ ràng.
 
-```markdown
-## Canonical
-| File | Type | Note |
-|------|------|------|
-| BRD.md | business_requirements | Business requirements |
-| API_SPEC.md | api_spec | Overview + pointer → code |
-| ERD.md | database_schema | Overview + pointer → migration |
-| PERMISSION.md | business_rules | Roles + guard order (synced from code) |
-| generated/ | generated | Auto-gen, do not edit by hand |
+| Nhóm | Tác dụng | Hiệu quả chung |
+|---|---|---|
+| Bảo mật | Checklist và quét lỗi: xác thực, phân quyền, dữ liệu đầu vào, bí mật, thư viện phụ thuộc | Ít lỗ hổng lọt qua review |
+| Giám sát | Health check, log có cấu trúc, theo dõi lỗi/hiệu năng | Phát hiện sự cố sớm |
+| Chất lượng code | Chống code "AI cẩu thả", code dễ đọc cho cả người và AI, review tự động | Code gọn, dễ bảo trì |
+| Kỷ luật làm việc | Debug theo nguyên nhân gốc, test trước, chỉ sửa đúng phạm vi, không làm phức tạp thừa | Ít sửa mò, diff nhỏ, dễ review |
+| Làm rõ yêu cầu | Hỏi cho rõ, đề xuất hướng, chốt thiết kế trước khi code | Bớt làm đi làm lại |
+| Giao diện | Design token, độ tương phản, spacing, responsive; checklist front-end; web thân thiện với AI/SEO | UI nhất quán, đạt chuẩn tối thiểu |
+| Sơ đồ | Vẽ kiến trúc/luồng thành sơ đồ, đối chiếu với code | Dễ hiểu, dễ kiểm chứng |
+| Tuỳ chọn | Mở rộng quy mô (scalability), pentest | Chỉ dùng khi bạn bật |
+| Riêng theo stack | Quy ước code, thư viện, pattern, lỗi hay gặp của stack đang dùng | Code đúng "gu" của stack |
 
-## Historical
-| File | Note |
-|------|------|
-| diagrams/ | Illustrative diagrams (archify) — verify against code |
-```
+Thêm/sửa skill: tạo `skills/<tên>/SKILL.md` (mô tả ngắn, nêu rõ khi nào dùng) và nối vào bước phù hợp trong `.agent/`.
 
-> Do not hand-embed code/schema into canonical docs — use a pointer + `docs/generated/`.
+## 8. Quy tắc chính
 
-### What Happens
+- **Chưa duyệt thiết kế thì chưa code.** Layer N+1 chỉ mở khi layer N PASS **và** bạn duyệt.
+- **Bug: tìm nguyên nhân gốc trước khi sửa**, phải có bằng chứng tái hiện; không sửa theo triệu chứng.
+- **Test trước** với phần quan trọng (đăng nhập, thanh toán, ghi dữ liệu).
+- **Chỉ sửa đúng phạm vi task.** Việc đáng làm khác thì ghi ở mục `Ngoài scope` cuối báo cáo, không tự làm.
+- **Reviewer và spec-validator chỉ đọc + ghi báo cáo**, không sửa code.
+- **Builder không push, không merge, không ghi `progress.json`** — chỉ dispatcher gộp nhánh và ghi tiến độ (tránh tranh chấp khi chạy song song).
+- **Commit sau khi reviewer PASS** (1 task = 1 commit). Không push nhánh cấm (`forbidden_branch`, mặc định `main`), không `--force`; tự động push chỉ khi bật `auto_push_after_pass`.
+- **Lỗi lặp tối đa 3 lần**, vẫn lỗi thì dừng, đánh dấu BLOCKED và hỏi bạn — không thử lần 4.
+- **Mọi thay đổi sau khi dựng xong** đi qua `change-request`.
+- **Bí mật (token, key) để trong `.env.local`**, không commit.
+- **Lệnh kiểm tra** (test/lint/typecheck/build) do `/brainstorm` dò và ghi vào `.context/project-config.md`; agent chỉ chạy đúng các lệnh đó, không tự đoán.
 
-1. `/spec-init` scans code + `docs/` (if any)
-2. Classifies each docs file into a doc type
-3. Cross-checks against the current code
-4. Spec Validator cross-checks SPEC vs code + docs
-5. Every subsequent change → `/change` (the `change-request` agent) → spec delta → phase/task
+## 9. Sau khi dựng xong: `/change` và backlog
 
----
+Từ lúc dựng xong, mọi yêu cầu đi qua agent `change-request`:
 
-## Agent Models
+1. **Phân loại:** `BUG` · `ADDITIVE` (thêm) · `MODIFY` (sửa) · `REMOVE` (bỏ).
+2. **Spec delta:** thay đổi so với spec hiện tại; `spec-publisher` cập nhật spec + phạm vi test.
+3. **Chia phase/task**, bạn duyệt kế hoạch.
+4. **Build + review** như trong layer (mục 2, 4).
+5. **Đóng việc:** cập nhật tài liệu, ghi tiến độ, commit, lưu trữ file thay đổi.
 
-To avoid bias, each independent role uses a **different model**. Models are set in the
-frontmatter of each `.opencode/agent/*.md` (not in `.env.local` — opencode ignores those vars):
+**Tự ghi backlog:** khi bạn gõ yêu cầu/bug trong chat, agent tự ghi một dòng vào `spec/changes/BACKLOG.md` (`pending`) và tạo file thay đổi `spec/changes/<ngày>-<slug>.md`, rồi báo "đã ghi backlog — gõ `/change` để xử lý" (chưa code). Bạn gõ `/change` (hoặc `/change <slug>`) để chạy; `/change --list` xem việc nào xong/chưa. Trạng thái: `pending → in_progress → done | blocked`.
 
-| Role | Agent file | Suggested model |
-|------|-----------|-----------------|
-| Builder (default) | `.opencode/agent/builder.md` | strongest coding model |
-| Builder (strong) | `.opencode/agent/builder-strong.md` | stronger model, **opt-in only** |
-| Reviewer | `.opencode/agent/reviewer.md` | different provider than builder |
-| Spec Validator | `.opencode/agent/spec-validator.md` | third provider |
+**Vòng test:** mỗi thay đổi để lại `spec/test-scope/current.json` — template test dùng nó để tự sinh và chạy test.
 
-**Set up via `/brainstorm`.** `/brainstorm` asks for each model, writes `.context/project-config.md` (`models:`), and fills the frontmatter of the agent files. Note the separate `models.change_request` for the post-build agent.
-`.env.local` stays git-ignored for git/deploy/monitor secrets.
+## 10. Git và CI/CD
 
-> 🛑 After model setup you **must restart opencode** — agent/config is not hot-reloaded. Until then
-> agent files keep `model:` commented out and the subagents **inherit the primary model**
-> (builder == reviewer), so setup + restart is required to get the different-model guarantee.
+- **Mặc định commit thẳng vào `target_branch`** (khai trong `.context/project-config.md`). Nhánh `feature/...` hoặc `bug/...` và PR chỉ khi bạn yêu cầu rõ.
+- Quyền chạy lệnh git/shell được chặn cứng trong `opencode.jsonc` (cấm push `main`, cấm `--force`...).
+- Agent `devops` sinh file CI/CD và đưa lên staging → production. Mẫu cấu hình nằm trong `.devops/templates/` (Vercel, Railway, Docker + VPS, GCP Cloud Run, generic).
+- Token git/deploy để trong `.env.local` (đã gitignore). Mẫu: `.env.local.example`.
 
----
+## 11. Đồng bộ template vào dự án đang chạy
 
-## Git & CI/CD
+Dự án là **bản sao** của template. Khi template có thay đổi (agent, lệnh, skill, quy tắc mới), kéo phần của template về bằng một lệnh — **không đụng code, spec, tài liệu hay cấu hình của bạn**:
 
-### Branch Strategy
-
-```
-Default maintenance: staging-direct
-target_branch ← current branch for commit-first close-out and auto-push
-
-Optional by user request only:
-feature/* or bug/* ← push current branch; open PR only when explicitly requested
-```
-
-### CI/CD Templates
-
-| Platform | Generated Config |
-|----------|-----------------|
-| **Vercel** | `vercel.json` + GitHub Actions |
-| **Railway** | `railway.toml` + GitHub Actions |
-| **VPS/Docker** | `Dockerfile` + `docker-compose.yml` + Nginx config |
-
-### Git Token Setup
-
-| Platform | Token URL | Scope |
-|----------|-----------|-------|
-| **GitHub** | https://github.com/settings/tokens | `repo` |
-| **GitLab** | https://gitlab.com/-/user_settings/personal_access_tokens | `api` |
-| **Bitbucket** | https://bitbucket.org/account/settings/app-passwords | `Repositories Read+Write` |
-
-#### GitHub — Steps
-1. Go to https://github.com/settings/tokens
-2. Click **"Generate new token (classic)"**
-3. Note: any name (e.g. `my-project`)
-4. Expiration: 90 days or No expiration
-5. Tick scope: ☑️ **repo** (full control of private repositories)
-6. Click **Generate token** → Copy immediately (shown only once)
-
-#### GitLab — Steps
-1. Go to https://gitlab.com/-/user_settings/personal_access_tokens
-2. Token name: any name
-3. Tick scope: ☑️ **api**
-4. Click **Create personal access token** → Copy immediately
-
-#### Bitbucket — Steps
-1. Go to https://bitbucket.org/account/settings/app-passwords
-2. Click **Create app password**
-3. Tick permissions: ☑️ **Repositories: Read + Write**
-4. Click **Create** → Copy immediately
-
-### CI/CD Secrets
-
-Once the CI/CD files are generated, add the secrets to your platform:
-
-#### GitHub Actions → Repo Settings → Secrets and variables → Actions
-
-| Secret | When needed | Value |
-|--------|-------------|-------|
-| `VPS_HOST` | Deploy VPS | Server IP or domain |
-| `VPS_USER` | Deploy VPS | SSH username (e.g. `ubuntu`, `root`) |
-| `VPS_PORT` | Deploy VPS | SSH port (default `22`) |
-| `VPS_SSH_KEY` | Deploy VPS | Contents of `~/.ssh/id_rsa` (private key) |
-| `VPS_DEPLOY_DIR` | Deploy VPS | Project path on the VPS (e.g. `/opt/myapp`) |
-| `DOMAIN` | Deploy VPS | App domain (e.g. `myapp.com`) |
-| `VERCEL_TOKEN` | Deploy Vercel | Token from https://vercel.com/account/tokens |
-| `RAILWAY_TOKEN` | Deploy Railway | Token from https://railway.app/account/tokens |
-
-#### GitHub Actions — Add secrets step-by-step
-1. Open your repo on GitHub → **Settings** tab
-2. Sidebar: **Secrets and variables** → **Actions**
-3. Click **New repository secret**
-4. Enter Name (e.g. `VPS_HOST`) + Value → **Add secret**
-5. Repeat for each secret in the table above
-
-#### GitLab CI — Add variables step-by-step
-1. Open your repo on GitLab → **Settings** → **CI/CD**
-2. Expand section **Variables**
-3. Click **Add variable**
-4. Key = secret name (e.g. `VPS_HOST`), Value = secret value
-5. ⚠️ For SSH keys: tick **Type = File** and **Mask variable**
-6. Click **Add variable** → Repeat
-
-#### How to create & retrieve a VPS SSH Key
 ```bash
-# 1. Create a new SSH key (if you don't have one)
-ssh-keygen -t ed25519 -C "deploy@myproject"
-# → Enter file: ~/.ssh/deploy_key
-# → Passphrase: leave empty (for CI/CD)
-
-# 2. Copy the PUBLIC key to the VPS
-ssh-copy-id -i ~/.ssh/deploy_key.pub user@your-vps-ip
-
-# 3. Retrieve the PRIVATE key to paste into GitHub/GitLab secret
-cat ~/.ssh/deploy_key
-# ⚠️ Copy the ENTIRE output (including the -----BEGIN... and -----END... lines)
+node scripts/template-sync.mjs          # chạy trong thư mục dự án
+# hoặc từ nơi khác:
+node /đường/dẫn/template/scripts/template-sync.mjs --project /đường/dẫn/dự-án
 ```
 
-#### How to get a Vercel Token
-1. Go to https://vercel.com/account/tokens
-2. Click **Create Token**
-3. Name: `ci-deploy`, Scope: select team/project
-4. Click **Create** → Copy immediately
+- **Chỉ ghi đè:** `AGENTS.md`, `.agent/`, `.opencode/`, `scripts/`, `skills/`.
+- **Không đụng:** code, `SPECIFICATIONS.md`, `docs/`, `spec/`, `tasks/`, `.context/`, `.devops/`, `.env*`, `README.md`, `opencode.jsonc` (chỉ báo nếu lệch).
+- **An toàn:** dừng nếu các thư mục trên đang có thay đổi chưa commit; mọi thay đổi nằm trong git nên hoàn tác được.
+- Tuỳ chọn: `--dry-run` (xem trước) · `--prune` (xoá file template đã bỏ) · `--template <git-url>` (nguồn khác). Cấu hình riêng (nếu cần) ở `.template-sync.json`.
+- Sau khi đồng bộ, **khởi động lại opencode**.
 
-#### How to get a Railway Token
-1. Go to https://railway.app/account/tokens
-2. Click **Create Token**
-3. Name: `ci-deploy`
-4. Click **Create** → Copy immediately
+## 12. Cấu trúc thư mục
 
-> 💡 **Tips:**
-> - Create a dedicated SSH key for CI/CD (do not use your personal key)
-> - Secrets only need to be added once; CI/CD will use them automatically on every deploy
-> - If you change server/key → update the secret in Settings
+```
+AGENTS.md             ← "bộ não" điều phối: nhận diện ý định, quyết định gọi agent nào (luôn được nạp)
+opencode.jsonc        ← phân quyền (vd `builder-strong` phải hỏi trước, cấm push nhánh chính)
+SPECIFICATIONS.md     ← spec chuẩn của dự án (dựng bởi /spec-init)
+.opencode/agent/      ← các subagent (builder, reviewer, spec-validator, ...)
+.opencode/command/    ← các lệnh slash (/start, /change, ...)
+.agent/               ← quy trình chi tiết: loop, brainstorm, graph, reviewer, devops, rollback...
+skills/               ← kỹ năng chuyên môn agent tự đọc khi cần (mục 7)
+spec/                 ← thay đổi (spec/changes/), phạm vi test (spec/test-scope/)
+tasks/                ← task đã chia (layer-N-task-NN.md; feature-/bug-... sau khi dựng xong)
+docs/                 ← tài liệu dự án (BRD, thiết kế, API, ERD...) — thả vào, agent tự phân loại
+.context/             ← trạng thái và cấu hình: project-config.md, progress.json, nhật ký chạy, báo cáo review
+.devops/              ← mẫu CI/CD và deploy
+scripts/              ← script phụ trợ (chia task song song, đồng bộ template, dò stack...)
+tools/                ← công cụ phụ (dashboard `vibe-studio`, ghi trạng thái agent/tiến độ)
+```
 
----
+`docs/` chia tài liệu thành **chuẩn** (dùng để đối chiếu, xem `docs/INDEX.md`) và **lịch sử** (chỉ tham khảo). Đừng chép tay code/schema vào tài liệu chuẩn — dùng liên kết và `docs/generated/`.
 
-## Change Requests
-
-Use `/feature` for any addition/modification/removal after the project exists. The workflow:
-
-1. **Classify** — `ADDITIVE` / `MODIFY` / `REMOVE`
-2. **Spec delta** — what changes vs `SPECIFICATIONS.md` (API/DB/UI affected)
-3. **Spec Validator** — cross-check delta vs spec + docs (report `.context/review-reports/feature-<slug>-spec-validation.md`)
-4. **Phase/task** — `tasks/feature-<slug>/phase-<N>-task-<NN>.md`, human approves the plan
-5. **Build/review/validate** — builder → reviewer per task; spec-validator cross-check at phase close (conditional: STRICT task / ≥5 tasks / last layer)
-6. **Close-out** — doc reconcile → progress → commit (1 task = 1 commit)
-
-| Type | Example |
-|------|---------|
-| **ADDITIVE** | "Add Excel export feature" |
-| **MODIFY** | "Change order status flow" |
-| **REMOVE** | "Remove Stripe payment" |
-
-Full Change Request workflow: `.agent/workflows/change.md` (§3: classify → spec delta → validator → phase/task → build → phase review). Intent docs (`BRD.md`, business rules) change only via Change Request + user approval — never edited to match code.
-
-### Auto-intake backlog (after the initial build)
-
-Once all layers are built (`mode: maintenance`), **requirements and bugs that you type in chat are captured automatically** — no need to create change files by hand:
-
-1. The agent writes a line into `spec/changes/BACKLOG.md` (`pending`) and creates the change doc `spec/changes/YYYY-MM-DD-<slug>.md` from what you said (asks once if info is missing, never invents requirements).
-2. It replies **"✅ logged to backlog — type `/change` to process"** and does **not** code yet.
-3. You type `/change` (or `/change <slug>`) → the `change-request` agent processes it as before → sets the change `done` + archives it → updates the backlog row to `done` with the date.
-
-`/change --list` shows what is done vs pending (`pending` → `in_progress` → `done` | `blocked`). Every row in `BACKLOG.md` maps 1-to-1 to a change doc under `spec/changes/`; rows that are `done` are kept for history.
-
----
-
-## Workflow Router (maintenance)
-
-Once the project exists, `AGENTS.md` (always loaded) routes every request before any code
-is written. The maintenance workflow lives in `.agent/FEATURE_WORKFLOW.md` (entry point; per-workflow details in `.agent/workflows/`), and project
-values in `.context/project-config.md`.
-
-| Intent | Route |
-|--------|-------|
-| "sweep a screen", "feels like many bugs" | **Bug discovery / sweep** → `/bug-check` (READ-ONLY) |
-| "fix bug", "broken", regression | **Change Request (BUG)** — root cause first, then task → builder → reviewer (`/change` · `/bug`) |
-| "add/modify/remove a feature" | **Change Request** → agent `change-request` — classify → spec delta → phase plan → builder → reviewer → spec-validator (`/change` · `/feature`) |
-| a change already written in `spec/changes/` | **`/change`** — read all pending files → agent `change-request` |
-| "old project with no spec", "build spec from code", inherited codebase | **Spec Init (reverse-engineer)** → `/spec-init` — read code → build spec + scope (read-only, once) |
-| "implement feature" (task already exists) | `builder` subagent |
-| "review / check" | `reviewer` subagent (`edit: deny`) |
-| question / investigation | Research-only — no edits |
-
-**Roles are real subagents** in `.opencode/agent/` (clean context, different models,
-`edit: deny` for review roles). `builder-strong` is gated behind `opencode.jsonc`
-(`permission.task."builder-strong": "ask"`) — used **only when you ask for it explicitly**.
-
-The Reviewer picks a risk level `FAST` / `NORMAL` / `STRICT`; `STRICT` is mandatory for auth/RBAC,
-tenant/org isolation, DB/schema/migration, destructive/bulk update, shared/API contract, security,
-cron/webhook, payment/subscription, unclear root cause, or important logic lacking tests.
-
-Triggers: `/change` (main entry for post-build changes — reads `spec/changes/`), `/bug-check <area>`, `/bug <description>`, `/feature <description>`, `/spec-init` (old project with no spec), `/spec-publish` (publish spec for the test template).
-
-> ⚠️ Agent/command/config changes are **not hot-reloaded** — restart opencode after editing them.
-> In auto-approve mode the `ask` gate is auto-accepted; keep manual mode to preserve it.
-
----
-
-## License
+## Giấy phép
 
 MIT
