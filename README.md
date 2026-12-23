@@ -291,7 +291,7 @@ The template ships with built-in security rules (read and applied mandatorily by
 ### 3 Mandatory Checkpoints
 
 1. **When coding** (`loop.md`) → read the security skill before writing any file that handles input/auth/DB
-2. **When reviewing** (`reviewer.md`) → run semgrep + configured dependency audit + OWASP checklist before PASS
+2. **When reviewing** (`reviewer.md`) → run semgrep + configured dependency audit + OWASP checklist before PASS (NORMAL/STRICT; FAST only when the diff touches input/auth/DB/secret/deps)
 3. **When pushing** (`devops.md` / CI) → configured dependency audit + semgrep scan in CI
 
 > 🔴 ERROR-severity security finding or high/critical CVE → **DO NOT PASS / do not merge**.
