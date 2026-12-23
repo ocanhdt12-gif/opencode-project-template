@@ -421,7 +421,7 @@ spec/changes/<file>.md → /change → agent change-request
 | **5e** | Close-out task | — | `.agent/loop.md`, `.agent/FEATURE_WORKFLOW.md` §6 + `.agent/workflows/state-commit.md` §2.8/§5 | — | Doc Impact/Reconcile → `progress.json` → **commit** (1 task = 1 commit) | — |
 | **5e-merge** | Merge parallel tasks into the integration branch + verify the whole layer + write `progress.json` once + clean up worktrees | **Dispatcher itself** (no child agent) | `.agent/loop.md` (Merge steps) + `scripts/parallel-dispatch.mjs merge/cleanup` + `tools/progress-write.mjs` | — | integration branch `layer-N-integration` + updated `progress.json` | conflict → that task re-runs sequentially |
 | **5f** | Compact context | — | `.agent/context-manager.md` | — | `.context/compressed-summary.md` | every 3 tasks + end of layer |
-| **5g** | End of layer → phase review | **`spec-validator`** | `.agent/spec-validator.md` | — | phase report | ⏸ **checkpoint after each layer** — Layer N+1 unlocks only when Layer N PASSes + you approve |
+| **5g** | End of layer → phase review | **`spec-validator`** *(conditional)* | `.agent/spec-validator.md` | — | phase report | ⏸ **checkpoint after each layer** — Layer N+1 unlocks only when Layer N PASSes + you approve; spec-validator runs only when the layer has a STRICT task / ≥5 tasks / is the last layer (`.agent/reviewer.md` §Phase Review) |
 | **5h** | End of last layer (initial build) → hand off test scope | **`spec-publisher`** | `.agent/spec-publish.md` | — | `spec/test-scope/current.json` (trigger: initial-build, scopeVersion +1) + `spec/CHANGELOG.md` | committed with close-out |
 | **6** | Git init / CI-CD / deploy | — | `.agent/devops.md` (+ `.devops/templates/*`) | `ai-friendly-web` | git repo, `.github/workflows/*` (generated **before** push), deploy staging→prod | ⏸ **approve production deploy** |
 | **7** | Rollback on failure | — | `.agent/rollback.md` | — | tag `layer-N-done`, revert to checkpoint | notify human |
@@ -432,7 +432,7 @@ spec/changes/<file>.md → /change → agent change-request
 
 | Entry | Agent | Steps |
 |---|---|---|
-| `/change` · `/bug` · `/feature` | **`change-request`** (+ `.agent/change-request.md`) | classify BUG / ADDITIVE / MODIFY / REMOVE → spec delta → **`spec-publisher`** (bump `spec_version` + `spec/updates/` + `spec/test-scope/current.json`) → `spec-validator` → phase/task → `loop`(builder→reviewer) → `spec-validator` (phase close) → doc reconcile → progress → commit → archive change file |
+| `/change` · `/bug` · `/feature` | **`change-request`** (+ `.agent/change-request.md`) | classify BUG / ADDITIVE / MODIFY / REMOVE → spec delta → **`spec-publisher`** (bump `spec_version` + `spec/updates/` + `spec/test-scope/current.json`) → `spec-validator` → phase/task → `loop`(builder→reviewer) → `spec-validator` (phase close, conditional — `.agent/reviewer.md` §Phase Review) → doc reconcile → progress → commit → archive change file |
 | `/bug-check` | — (read-only) | sweep the area, list defects into `tasks/bug-<slug>/scan.md`, **STOP for you to choose** — does NOT call builder |
 | `/spec-publish` | **`spec-publisher`** | publish spec + test-scope (usually automatic inside change-request; use manually when needed) |
 
@@ -665,7 +665,7 @@ Use `/feature` for any addition/modification/removal after the project exists. T
 2. **Spec delta** — what changes vs `SPECIFICATIONS.md` (API/DB/UI affected)
 3. **Spec Validator** — cross-check delta vs spec + docs (report `.context/review-reports/feature-<slug>-spec-validation.md`)
 4. **Phase/task** — `tasks/feature-<slug>/phase-<N>-task-<NN>.md`, human approves the plan
-5. **Build/review/validate** — builder → reviewer per task; spec-validator cross-check at phase close
+5. **Build/review/validate** — builder → reviewer per task; spec-validator cross-check at phase close (conditional: STRICT task / ≥5 tasks / last layer)
 6. **Close-out** — doc reconcile → progress → commit (1 task = 1 commit)
 
 | Type | Example |
